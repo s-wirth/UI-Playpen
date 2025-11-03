@@ -11,7 +11,23 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [selectedColor, setSelectedColor] = useState('#3b82f6');
   const [brightness, setBrightness] = useState(100);
+  const [hue, setHue] = useState(217);
+  const [saturation, setSaturation] = useState(91);
+  const [colorPin, setColorPin] = useState({ x: 0, y: 0 });
 
+  // Helper function to convert HSL to hex
+  const hslToHex = (h: number, s: number, l: number): string => {
+    l = l / 100;
+    const a = (s * Math.min(l, 1 - l)) / 100;
+    const f = (n: number) => {
+      const k = (n + h / 30) % 12;
+      const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+      return Math.round(255 * color);
+    };
+    return `#${[f(0), f(8), f(4)].map(x => x.toString(16).padStart(2, '0')).join('')}`;
+  };
+
+  // Redraw canvas when brightness or colorPin changes
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -35,29 +51,51 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
         ctx.fillRect(x, y, 1, 1);
       }
     }
-  }, [brightness]);
+
+    // Draw pin on top of gradient if position is set
+    if (colorPin.x > 0 || colorPin.y > 0) {
+      ctx.beginPath();
+      ctx.arc(colorPin.x, colorPin.y, 8, 0, 2 * Math.PI);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+      ctx.fill();
+      ctx.strokeStyle = 'white';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+  }, [brightness, colorPin]);
+
+  // Update selected color when brightness, hue, or saturation changes
+  useEffect(() => {
+    const hexColor = hslToHex(hue, saturation, brightness / 2);
+    setSelectedColor(hexColor);
+    if (onColorChange) {
+      onColorChange(hexColor);
+    }
+  }, [brightness, hue, saturation, onColorChange]);
 
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+    const clickX = e.clientX - rect.left;
+    const clickY = e.clientY - rect.top;
 
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    // Scale coordinates to canvas internal dimensions
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const x = clickX * scaleX;
+    const y = clickY * scaleY;
 
-    const imageData = ctx.getImageData(x, y, 1, 1);
-    const [r, g, b] = imageData.data;
+    setColorPin({ x, y });
 
-    const color = `rgb(${r}, ${g}, ${b})`;
-    const hexColor = `#${[r, g, b].map(x => x.toString(16).padStart(2, '0')).join('')}`;
+    // Calculate hue and saturation from click position
+    const newHue = (x / canvas.width) * 360;
+    const newSaturation = 100 - (y / canvas.height) * 100;
 
-    setSelectedColor(hexColor);
-    if (onColorChange) {
-      onColorChange(hexColor);
-    }
+    setHue(newHue);
+    setSaturation(newSaturation);
   };
 
   return (
@@ -74,10 +112,10 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
             </label>
             <canvas
               ref={canvasRef}
-              width={400}
+              width={360}
               height={200}
               onClick={handleCanvasClick}
-              className="cursor-crosshair rounded-lg border border-gray-600 w-full max-w-md"
+              className="cursor-crosshair rounded-lg border border-white w-full max-w-md"
             />
           </div>
 
@@ -95,14 +133,35 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
             />
           </div>
 
+          <div>
+            <label className="text-sm text-gray-400 block mb-2">
+              Saturation: {saturation}%
+            </label>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={saturation}
+              onChange={(e) => setSaturation(Number(e.target.value))}
+              className="w-full max-w-md"
+            />
+          </div>
+
           <div className="flex items-center gap-4">
             <div
               className="w-16 h-16 rounded-lg border-2 border-gray-600 shadow-lg"
               style={{ backgroundColor: selectedColor }}
             />
             <div>
-              <p className="text-sm text-gray-400">Selected Color</p>
-              <p className="text-lg font-mono text-gray-100">{selectedColor}</p>
+              <h2>Selected Color</h2>
+              <div>
+                <p className="text-sm text-gray-400">Hex</p>
+                <p className="text-lg font-mono text-gray-100">{selectedColor}</p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-400">HSB</p>
+                <p className="text-lg font-mono text-gray-100">{`H: ${hue} S: ${saturation} B: ${brightness}`}</p>
+              </div>
             </div>
           </div>
         </div>
