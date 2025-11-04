@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useState, useMemo } from 'react';
 
 interface ColorPickerProps {
   title?: string;
@@ -9,7 +9,6 @@ interface ColorPickerProps {
 
 export default function ColorPicker({ title, onColorChange }: ColorPickerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [selectedColor, setSelectedColor] = useState('#3b82f6');
   const [brightness, setBrightness] = useState(100);
   const [hue, setHue] = useState(217);
   const [saturation, setSaturation] = useState(91);
@@ -32,8 +31,7 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const width = canvas.width;
-    const height = canvas.height;
+    const {width, height} = canvas;
     const centerX = width / 2;
     const centerY = height / 2;
     const radius = Math.min(width, height) / 2;
@@ -45,6 +43,9 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
     // Random distance between inner and outer radius
     const randomDistance = innerRadius + Math.random() * (radius - innerRadius);
 
+    // Random brightness
+    const randomBrightness = Math.random() * 100;
+
     // Calculate position
     const x = centerX + randomDistance * Math.cos((randomAngle * Math.PI) / 180);
     const y = centerY + randomDistance * Math.sin((randomAngle * Math.PI) / 180);
@@ -54,11 +55,10 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
     // Calculate color values
     const normalizedDistance = (randomDistance - innerRadius) / (radius - innerRadius);
     const newSaturation = normalizedDistance * 100;
-    const newBrightness = 100 - (normalizedDistance * 50);
 
     setHue(randomAngle);
     setSaturation(newSaturation);
-    setBrightness(newBrightness);
+    setBrightness(randomBrightness);
   };
 
   // Set initial random color on mount
@@ -74,8 +74,7 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const width = canvas.width;
-    const height = canvas.height;
+    const {width, height} = canvas;
     const centerX = width / 2;
     const centerY = height / 2;
     const radius = Math.min(width, height) / 2;
@@ -90,8 +89,8 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
         // Normalize distance between inner and outer radius
         const normalizedDistance = (r - innerRadius) / (radius - innerRadius);
         const sat = normalizedDistance * 100;
-        // Brightness decreases as we move outward from inner circle
-        const lightness = 100 - (normalizedDistance * 50);
+        // Lightness scales with brightness: from brightness% at center to brightness/2% at edge
+        const lightness = brightness - (normalizedDistance * (brightness / 2));
 
         ctx.fillStyle = `hsl(${angle}, ${sat}%, ${lightness}%)`;
         ctx.beginPath();
@@ -102,10 +101,10 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
       }
     }
 
-    // Draw white inner circle
+    // Draw inner circle with brightness-adjusted color
     ctx.beginPath();
     ctx.arc(centerX, centerY, innerRadius, 0, 2 * Math.PI);
-    ctx.fillStyle = 'white';
+    ctx.fillStyle = `hsl(0, 0%, ${brightness}%)`;
     ctx.fill();
 
     // Draw pin on top of wheel if position is set
@@ -146,14 +145,17 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
     setColorPin({ x, y });
   }, [hue, saturation, brightness]);
 
-  // Update selected color when brightness, hue, or saturation changes
+  // Calculate selected color from HSB values
+  const selectedColor = useMemo(() => {
+    return hslToHex(hue, saturation, brightness);
+  }, [hue, saturation, brightness]);
+
+  // Notify parent of color changes
   useEffect(() => {
-    const hexColor = hslToHex(hue, saturation, brightness);
-    setSelectedColor(hexColor);
     if (onColorChange) {
-      onColorChange(hexColor);
+      onColorChange(selectedColor);
     }
-  }, [brightness, hue, saturation, onColorChange]);
+  }, [selectedColor, onColorChange]);
 
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
@@ -189,22 +191,13 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
     let angle = Math.atan2(dy, dx) * (180 / Math.PI);
     if (angle < 0) angle += 360;
 
-    // If within inner circle, set to white
-    if (distance <= innerRadius) {
-      setHue(angle);
-      setSaturation(0);
-      setBrightness(100);
-    } else {
-      // Normalize distance between inner and outer radius
-      const normalizedDistance = (distance - innerRadius) / (radius - innerRadius);
-      const newSaturation = normalizedDistance * 100;
-      // Brightness decreases as we move outward
-      const newBrightness = 100 - (normalizedDistance * 50);
+    // Calculate saturation from distance
+    const normalizedDistance = Math.max(0, Math.min(1, (distance - innerRadius) / (radius - innerRadius)));
+    const newSaturation = normalizedDistance * 100;
 
-      setHue(angle);
-      setSaturation(newSaturation);
-      setBrightness(newBrightness);
-    }
+    setHue(angle);
+    setSaturation(newSaturation);
+    // Brightness remains at current slider value
   };
 
   return (
