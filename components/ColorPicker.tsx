@@ -7,7 +7,7 @@ interface ColorPickerProps {
   onColorChange?: (color: string) => void;
 }
 
-export default function ColorPicker({ title, onColorChange }: ColorPickerProps) {
+export default function ColorPicker({  onColorChange }: ColorPickerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [brightness, setBrightness] = useState(100);
   const [hue, setHue] = useState(217);
@@ -23,7 +23,7 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
 
   // Helper function to convert HSL to hex
   const hslToHex = (h: number, s: number, l: number): string => {
-    l = l / 100;
+    l /= 100;
     const a = (s * Math.min(l, 1 - l)) / 100;
     const f = (n: number) => {
       const k = (n + h / 30) % 12;
@@ -132,8 +132,7 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const width = canvas.width;
-    const height = canvas.height;
+    const {width, height} = canvas;
     const centerX = width / 2;
     const centerY = height / 2;
     const radius = Math.min(width, height) / 2;
