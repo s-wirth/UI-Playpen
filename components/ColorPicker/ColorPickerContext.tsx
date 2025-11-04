@@ -50,7 +50,9 @@ export function ColorPickerProvider({ children, onColorChange }: { children: Rea
 
   // Calculate selected color from HSB values
   const selectedColor = useMemo(() => {
-    return hslToHex(hue, saturation, brightness);
+    // Use the same lightness formula as the canvas rendering
+    const actualLightness = brightness * (1 - saturation / 200);
+    return hslToHex(hue, saturation, actualLightness);
   }, [hue, saturation, brightness]);
 
   // Notify parent of color changes
@@ -106,18 +108,18 @@ export function ColorPickerProvider({ children, onColorChange }: { children: Rea
       else h = ((r - g) / delta + 4) / 6;
     }
 
-    // Calculate HSL values
+    // Calculate HSL values (these are the actual rendered values)
     const l = (max + min) / 2;
     const s = delta === 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
 
     // Reverse the canvas rendering formula to get brightness
-    // Canvas formula: lightness = brightness * (1 - saturation/200)
-    // Solving for brightness: brightness = lightness / (1 - saturation/200)
+    // Canvas formula: actualLightness = brightness * (1 - saturation/200)
+    // Solving for brightness: brightness = actualLightness / (1 - saturation/200)
     const saturationPercent = s * 100;
-    const lightnessPercent = l * 100;
-    const brightnessPercent = saturationPercent === 0
-      ? lightnessPercent
-      : lightnessPercent / (1 - saturationPercent / 200);
+    const actualLightnessPercent = l * 100;
+    const brightnessPercent = saturationPercent >= 200
+      ? actualLightnessPercent
+      : actualLightnessPercent / (1 - saturationPercent / 200);
 
     setHue(h * 360);
     setSaturation(saturationPercent);
