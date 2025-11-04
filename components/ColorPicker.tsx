@@ -13,6 +13,7 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
   const [hue, setHue] = useState(217);
   const [saturation, setSaturation] = useState(91);
   const [colorPin, setColorPin] = useState({ x: 0, y: 0 });
+  const [savedColors, setSavedColors] = useState<string[]>([]);
 
   // Helper function to convert HSL to hex
   const hslToHex = (h: number, s: number, l: number): string => {
@@ -157,6 +158,13 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
     }
   }, [selectedColor, onColorChange]);
 
+  // Save current color to saved colors list
+  const saveColor = () => {
+    if (!savedColors.includes(selectedColor)) {
+      setSavedColors([...savedColors, selectedColor]);
+    }
+  };
+
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -206,13 +214,29 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
         <h3 className="text-xl font-semibold mb-4 text-gray-100">{title}</h3>
       )}
 
-      <div className="space-y-4">
-        <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        {/* Left side: Color Picker */}
+        <div className="space-y-4">
+          <div className="flex flex-col gap-4">
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-sm text-gray-400">
-                Select Color
-              </label>
+            <div className="flex items-center gap-4">
+            <div
+              className="w-16 h-16 rounded-lg border-2 border-gray-600 shadow-lg"
+              style={{ backgroundColor: selectedColor }}
+            />
+            <div>
+              <h2>Selected Color</h2>
+              <div>
+                <p className="text-sm text-gray-400">Hex</p>
+                <p className="text-lg font-mono text-gray-100">{selectedColor}</p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-400">HSB</p>
+                <p className="text-lg font-mono text-gray-100">{`H: ${Math.round(hue)} S: ${Math.round(saturation)} B: ${Math.round(brightness)}`}</p>
+              </div>
+            </div>
+          </div>
               <button
                 onClick={generateRandomColor}
                 className="px-3 py-1 text-sm bg-gray-700 text-gray-100 hover:bg-gray-600 rounded-lg transition-all"
@@ -272,23 +296,36 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
               />
             </div>
           </div>
+        </div>
+        </div>
 
-          <div className="flex items-center gap-4">
-            <div
-              className="w-16 h-16 rounded-lg border-2 border-gray-600 shadow-lg"
-              style={{ backgroundColor: selectedColor }}
-            />
-            <div>
-              <h2>Selected Color</h2>
-              <div>
-                <p className="text-sm text-gray-400">Hex</p>
-                <p className="text-lg font-mono text-gray-100">{selectedColor}</p>
+        {/* Right side: Saved Colors */}
+        <div className="flex flex-col space-y-4">
+          <div className="flex items-center justify-between">
+            <h4 className="text-lg font-semibold text-gray-100">Saved Colors</h4>
+            <button
+              onClick={saveColor}
+              className="px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-lg transition-all"
+            >
+              Save
+            </button>
+          </div>
+
+          <div className="border border-gray-700 rounded-lg p-4 min-h-[400px]">
+            {savedColors.length === 0 ? (
+              <p className="text-gray-500 text-center py-8">No saved colors yet</p>
+            ) : (
+              <div className="grid grid-cols-3 gap-3">
+                {savedColors.map((color, index) => (
+                  <div
+                    key={index}
+                    className="aspect-square rounded-lg border-2 border-gray-600 cursor-pointer hover:scale-105 transition-transform"
+                    style={{ backgroundColor: color }}
+                    title={color}
+                  />
+                ))}
               </div>
-              <div>
-                <p className="text-sm text-gray-400">HSB</p>
-                <p className="text-lg font-mono text-gray-100">{`H: ${Math.round(hue)} S: ${Math.round(saturation)} B: ${Math.round(brightness)}`}</p>
-              </div>
-            </div>
+            )}
           </div>
         </div>
       </div>
