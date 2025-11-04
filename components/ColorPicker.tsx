@@ -217,6 +217,41 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
     navigator.clipboard.writeText(text);
   };
 
+  // Handle hex input change
+  const handleHexInput = (value: string) => {
+    // Ensure it starts with #
+    if (!value.startsWith('#')) {
+      value = '#' + value;
+    }
+
+    // Validate hex format
+    if (/^#[0-9A-Fa-f]{6}$/.test(value)) {
+      loadColor(value);
+    }
+  };
+
+  // Handle HSB input changes
+  const handleHueInput = (value: string) => {
+    const num = parseInt(value);
+    if (!isNaN(num) && num >= 0 && num <= 360) {
+      setHue(num);
+    }
+  };
+
+  const handleSaturationInput = (value: string) => {
+    const num = parseInt(value);
+    if (!isNaN(num) && num >= 0 && num <= 100) {
+      setSaturation(num);
+    }
+  };
+
+  const handleBrightnessInput = (value: string) => {
+    const num = parseInt(value);
+    if (!isNaN(num) && num >= 0 && num <= 100) {
+      setBrightness(num);
+    }
+  };
+
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -293,18 +328,20 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
       </div>
 
       {/* Body */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
         {/* Color Wheel Section - 2 units */}
-        <div className="lg:col-span-2 space-y-4">
-          <canvas
-            ref={canvasRef}
-            width={300}
-            height={300}
-            onClick={handleCanvasClick}
-            className="cursor-crosshair rounded-full border border-white w-full"
-          />
+        <div className="lg:col-span-2 space-y-6">
+          <div className="flex justify-center">
+            <canvas
+              ref={canvasRef}
+              width={250}
+              height={250}
+              onClick={handleCanvasClick}
+              className="cursor-crosshair rounded-full border border-white max-w-[250px]"
+            />
+          </div>
 
-          <div className="space-y-3">
+          <div className="space-y-4">
             <div>
               <label className="text-sm text-gray-400 block mb-2">
                 Hue: {Math.round(hue)}°
@@ -350,16 +387,18 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
         </div>
 
         {/* Current Color Section - 1 unit */}
-        <div className="lg:col-span-1 flex flex-col space-y-4">
-          <div
-            className="w-full aspect-square rounded-lg border-2 border-gray-600 shadow-lg"
-            style={{ backgroundColor: selectedColor }}
-          />
+        <div className="lg:col-span-1 flex flex-col space-y-6">
+          <div className="flex justify-center">
+            <div
+              className="w-32 h-32 rounded-lg border-2 border-gray-600 shadow-lg"
+              style={{ backgroundColor: selectedColor }}
+            />
+          </div>
 
-          <div className="space-y-3">
+          <div className="space-y-4">
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <p className="text-sm text-gray-400">Hex</p>
+              <div className="flex items-center justify-between mb-2">
+                <label className="text-sm text-gray-400">Hex</label>
                 <button
                   onClick={() => copyToClipboard(selectedColor)}
                   className="text-xs text-blue-400 hover:text-blue-300"
@@ -367,12 +406,17 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
                   Copy
                 </button>
               </div>
-              <p className="text-lg font-mono text-gray-100">{selectedColor}</p>
+              <input
+                type="text"
+                value={selectedColor}
+                onChange={(e) => handleHexInput(e.target.value)}
+                className="w-full px-3 py-2 bg-gray-700 text-gray-100 rounded-lg border border-gray-600 font-mono text-sm focus:outline-none focus:border-blue-500"
+              />
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <p className="text-sm text-gray-400">HSB</p>
+              <div className="flex items-center justify-between mb-2">
+                <label className="text-sm text-gray-400">HSB</label>
                 <button
                   onClick={() => copyToClipboard(`${Math.round(hue)}, ${Math.round(saturation)}, ${Math.round(brightness)}`)}
                   className="text-xs text-blue-400 hover:text-blue-300"
@@ -380,11 +424,44 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
                   Copy
                 </button>
               </div>
-              <p className="text-sm font-mono text-gray-100">
-                H: {Math.round(hue)}°<br />
-                S: {Math.round(saturation)}%<br />
-                B: {Math.round(brightness)}%
-              </p>
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-gray-400 w-4">H:</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="360"
+                    value={Math.round(hue)}
+                    onChange={(e) => handleHueInput(e.target.value)}
+                    className="flex-1 px-2 py-1 bg-gray-700 text-gray-100 rounded border border-gray-600 font-mono text-sm focus:outline-none focus:border-blue-500"
+                  />
+                  <span className="text-xs text-gray-400">°</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-gray-400 w-4">S:</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={Math.round(saturation)}
+                    onChange={(e) => handleSaturationInput(e.target.value)}
+                    className="flex-1 px-2 py-1 bg-gray-700 text-gray-100 rounded border border-gray-600 font-mono text-sm focus:outline-none focus:border-blue-500"
+                  />
+                  <span className="text-xs text-gray-400">%</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-gray-400 w-4">B:</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={Math.round(brightness)}
+                    onChange={(e) => handleBrightnessInput(e.target.value)}
+                    className="flex-1 px-2 py-1 bg-gray-700 text-gray-100 rounded border border-gray-600 font-mono text-sm focus:outline-none focus:border-blue-500"
+                  />
+                  <span className="text-xs text-gray-400">%</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
