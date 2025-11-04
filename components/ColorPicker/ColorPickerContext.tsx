@@ -98,6 +98,7 @@ export function ColorPickerProvider({ children, onColorChange }: { children: Rea
     const min = Math.min(r, g, b);
     const delta = max - min;
 
+    // Calculate hue
     let h = 0;
     if (delta !== 0) {
       if (max === r) h = ((g - b) / delta + (g < b ? 6 : 0)) / 6;
@@ -105,12 +106,22 @@ export function ColorPickerProvider({ children, onColorChange }: { children: Rea
       else h = ((r - g) / delta + 4) / 6;
     }
 
-    const s = max === 0 ? 0 : delta / max;
-    const v = max;
+    // Calculate HSL values
+    const l = (max + min) / 2;
+    const s = delta === 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+
+    // Reverse the canvas rendering formula to get brightness
+    // Canvas formula: lightness = brightness * (1 - saturation/200)
+    // Solving for brightness: brightness = lightness / (1 - saturation/200)
+    const saturationPercent = s * 100;
+    const lightnessPercent = l * 100;
+    const brightnessPercent = saturationPercent === 0
+      ? lightnessPercent
+      : lightnessPercent / (1 - saturationPercent / 200);
 
     setHue(h * 360);
-    setSaturation(s * 100);
-    setBrightness(v * 100);
+    setSaturation(saturationPercent);
+    setBrightness(brightnessPercent);
   };
 
   // Copy text to clipboard
