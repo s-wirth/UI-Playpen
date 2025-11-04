@@ -13,7 +13,13 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
   const [hue, setHue] = useState(217);
   const [saturation, setSaturation] = useState(91);
   const [colorPin, setColorPin] = useState({ x: 0, y: 0 });
-  const [savedColors, setSavedColors] = useState<string[]>([]);
+  const [collections, setCollections] = useState<{ [key: string]: string[] }>({
+    'Collection 1': [],
+    'Collection 2': [],
+    'Collection 3': []
+  });
+  const [activeCollection, setActiveCollection] = useState('Collection 1');
+  const [collapsedCollections, setCollapsedCollections] = useState<Set<string>>(new Set());
 
   // Helper function to convert HSL to hex
   const hslToHex = (h: number, s: number, l: number): string => {
@@ -158,11 +164,57 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
     }
   }, [selectedColor, onColorChange]);
 
-  // Save current color to saved colors list
+  // Save current color to active collection
   const saveColor = () => {
-    if (!savedColors.includes(selectedColor)) {
-      setSavedColors([...savedColors, selectedColor]);
+    const currentColors = collections[activeCollection];
+    if (!currentColors.includes(selectedColor)) {
+      setCollections({
+        ...collections,
+        [activeCollection]: [...currentColors, selectedColor]
+      });
     }
+  };
+
+  // Load a saved color into the picker
+  const loadColor = (color: string) => {
+    // Convert hex to HSB
+    const r = parseInt(color.slice(1, 3), 16) / 255;
+    const g = parseInt(color.slice(3, 5), 16) / 255;
+    const b = parseInt(color.slice(5, 7), 16) / 255;
+
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const delta = max - min;
+
+    let h = 0;
+    if (delta !== 0) {
+      if (max === r) h = ((g - b) / delta + (g < b ? 6 : 0)) / 6;
+      else if (max === g) h = ((b - r) / delta + 2) / 6;
+      else h = ((r - g) / delta + 4) / 6;
+    }
+
+    const s = max === 0 ? 0 : delta / max;
+    const v = max;
+
+    setHue(h * 360);
+    setSaturation(s * 100);
+    setBrightness(v * 100);
+  };
+
+  // Toggle collection collapsed state
+  const toggleCollection = (collectionName: string) => {
+    const newCollapsed = new Set(collapsedCollections);
+    if (newCollapsed.has(collectionName)) {
+      newCollapsed.delete(collectionName);
+    } else {
+      newCollapsed.add(collectionName);
+    }
+    setCollapsedCollections(newCollapsed);
+  };
+
+  // Copy text to clipboard
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
   };
 
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -210,48 +262,47 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
 
   return (
     <div className="bg-gray-800 rounded-xl shadow-md p-6 border border-gray-700 mb-8">
-      {title && (
-        <h3 className="text-xl font-semibold mb-4 text-gray-100">{title}</h3>
-      )}
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6 pb-4 border-b border-gray-700">
+        <h3 className="text-2xl font-semibold text-gray-100">Color Picker</h3>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={generateRandomColor}
+            className="px-4 py-2 bg-gray-700 text-gray-100 hover:bg-gray-600 rounded-lg transition-all"
+          >
+            Random
+          </button>
+          <button
+            onClick={saveColor}
+            className="px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-lg transition-all"
+          >
+            Save
+          </button>
+          <select
+            value={activeCollection}
+            onChange={(e) => setActiveCollection(e.target.value)}
+            className="px-4 py-2 bg-gray-700 text-gray-100 rounded-lg border border-gray-600 focus:outline-none focus:border-blue-500"
+          >
+            {Object.keys(collections).map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Left side: Color Picker */}
-        <div className="space-y-4">
-          <div className="flex flex-col gap-4">
-          <div>
-            <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-4">
-            <div
-              className="w-16 h-16 rounded-lg border-2 border-gray-600 shadow-lg"
-              style={{ backgroundColor: selectedColor }}
-            />
-            <div>
-              <h2>Selected Color</h2>
-              <div>
-                <p className="text-sm text-gray-400">Hex</p>
-                <p className="text-lg font-mono text-gray-100">{selectedColor}</p>
-              </div>
-              <div>
-                <p className="text-sm text-gray-400">HSB</p>
-                <p className="text-lg font-mono text-gray-100">{`H: ${Math.round(hue)} S: ${Math.round(saturation)} B: ${Math.round(brightness)}`}</p>
-              </div>
-            </div>
-          </div>
-              <button
-                onClick={generateRandomColor}
-                className="px-3 py-1 text-sm bg-gray-700 text-gray-100 hover:bg-gray-600 rounded-lg transition-all"
-              >
-                Random
-              </button>
-            </div>
-            <canvas
-              ref={canvasRef}
-              width={300}
-              height={300}
-              onClick={handleCanvasClick}
-              className="cursor-crosshair rounded-full border border-white w-full max-w-md"
-            />
-          </div>
+      {/* Body */}
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+        {/* Color Wheel Section - 2 units */}
+        <div className="lg:col-span-2 space-y-4">
+          <canvas
+            ref={canvasRef}
+            width={300}
+            height={300}
+            onClick={handleCanvasClick}
+            className="cursor-crosshair rounded-full border border-white w-full"
+          />
 
           <div className="space-y-3">
             <div>
@@ -264,7 +315,7 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
                 max="360"
                 value={hue}
                 onChange={(e) => setHue(Number(e.target.value))}
-                className="w-full max-w-md"
+                className="w-full"
               />
             </div>
 
@@ -278,7 +329,7 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
                 max="100"
                 value={saturation}
                 onChange={(e) => setSaturation(Number(e.target.value))}
-                className="w-full max-w-md"
+                className="w-full"
               />
             </div>
 
@@ -292,41 +343,87 @@ export default function ColorPicker({ title, onColorChange }: ColorPickerProps) 
                 max="100"
                 value={brightness}
                 onChange={(e) => setBrightness(Number(e.target.value))}
-                className="w-full max-w-md"
+                className="w-full"
               />
             </div>
           </div>
         </div>
+
+        {/* Current Color Section - 1 unit */}
+        <div className="lg:col-span-1 flex flex-col space-y-4">
+          <div
+            className="w-full aspect-square rounded-lg border-2 border-gray-600 shadow-lg"
+            style={{ backgroundColor: selectedColor }}
+          />
+
+          <div className="space-y-3">
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-sm text-gray-400">Hex</p>
+                <button
+                  onClick={() => copyToClipboard(selectedColor)}
+                  className="text-xs text-blue-400 hover:text-blue-300"
+                >
+                  Copy
+                </button>
+              </div>
+              <p className="text-lg font-mono text-gray-100">{selectedColor}</p>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-sm text-gray-400">HSB</p>
+                <button
+                  onClick={() => copyToClipboard(`${Math.round(hue)}, ${Math.round(saturation)}, ${Math.round(brightness)}`)}
+                  className="text-xs text-blue-400 hover:text-blue-300"
+                >
+                  Copy
+                </button>
+              </div>
+              <p className="text-sm font-mono text-gray-100">
+                H: {Math.round(hue)}°<br />
+                S: {Math.round(saturation)}%<br />
+                B: {Math.round(brightness)}%
+              </p>
+            </div>
+          </div>
         </div>
 
-        {/* Right side: Saved Colors */}
-        <div className="flex flex-col space-y-4">
-          <div className="flex items-center justify-between">
-            <h4 className="text-lg font-semibold text-gray-100">Saved Colors</h4>
-            <button
-              onClick={saveColor}
-              className="px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-lg transition-all"
-            >
-              Save
-            </button>
-          </div>
+        {/* Color Palette Section - 2 units */}
+        <div className="lg:col-span-2 space-y-4">
+          {Object.entries(collections).map(([name, colors]) => (
+            <div key={name} className="border border-gray-700 rounded-lg">
+              <button
+                onClick={() => toggleCollection(name)}
+                className="w-full flex items-center justify-between p-4 hover:bg-gray-750 transition-colors"
+              >
+                <span className="font-semibold text-gray-100">{name}</span>
+                <span className="text-gray-400">
+                  {collapsedCollections.has(name) ? '▶' : '▼'}
+                </span>
+              </button>
 
-          <div className="border border-gray-700 rounded-lg p-4 min-h-[400px]">
-            {savedColors.length === 0 ? (
-              <p className="text-gray-500 text-center py-8">No saved colors yet</p>
-            ) : (
-              <div className="grid grid-cols-3 gap-3">
-                {savedColors.map((color, index) => (
-                  <div
-                    key={index}
-                    className="aspect-square rounded-lg border-2 border-gray-600 cursor-pointer hover:scale-105 transition-transform"
-                    style={{ backgroundColor: color }}
-                    title={color}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
+              {!collapsedCollections.has(name) && (
+                <div className="p-4 pt-0">
+                  {colors.length === 0 ? (
+                    <p className="text-gray-500 text-center py-4 text-sm">No colors saved</p>
+                  ) : (
+                    <div className="grid grid-cols-4 gap-2">
+                      {colors.map((color, index) => (
+                        <div
+                          key={index}
+                          className="aspect-square rounded-lg border-2 border-gray-600 cursor-pointer hover:scale-105 transition-transform"
+                          style={{ backgroundColor: color }}
+                          onClick={() => loadColor(color)}
+                          title={color}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          ))}
         </div>
       </div>
     </div>
