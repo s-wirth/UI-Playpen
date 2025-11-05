@@ -1,36 +1,126 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Color Scheme Picker
+
+A web application for experimenting with color schemes and UI design. Built with Next.js, TypeScript, and React.
+
+## Features
+
+- Interactive color wheel picker with HSB sliders
+- Save colors to collections with custom names
+- User authentication with NextAuth
+- PostgreSQL database with Prisma ORM
+- Real-time color preview and adjustments
+- Export color values in hex and HSB formats
+- Dark theme UI
+
+## Tech Stack
+
+- **Framework**: Next.js 16.0.1 with App Router
+- **Language**: TypeScript
+- **Styling**: Tailwind CSS v4
+- **Database**: PostgreSQL with Prisma ORM
+- **Authentication**: NextAuth.js
+- **React**: 19.2.0
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
 
+- Node.js 18+ and npm
+- PostgreSQL database
+
+### Installation
+
+1. Clone the repository
+
+2. Install dependencies:
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+3. Set up environment variables:
+```bash
+cp .env.example .env
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Edit `.env` and add your database connection string and authentication secrets:
+```
+DATABASE_URL="postgresql://USERNAME@localhost:5432/ui-playground?schema=public"
+NEXTAUTH_URL="http://localhost:3000"
+NEXTAUTH_SECRET="generate-a-random-secret-here"
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+4. Create the PostgreSQL database:
+```bash
+createdb ui-playground
+```
 
-## Learn More
+5. Run database migrations:
+```bash
+npx prisma db push
+```
 
-To learn more about Next.js, take a look at the following resources:
+6. Generate Prisma client:
+```bash
+npx prisma generate
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+7. Start the development server:
+```bash
+npm run dev
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Open [http://localhost:3000](http://localhost:3000) to view the app.
 
-## Deploy on Vercel
+## Project Structure
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```
+├── app/                    # Next.js app directory
+│   ├── api/               # API routes
+│   ├── layout.tsx         # Root layout with providers
+│   └── page.tsx           # Home page
+├── components/            # React components
+│   ├── ColorPicker/       # Modular color picker components
+│   ├── Button.tsx
+│   ├── Card.tsx
+│   └── ...
+├── context/               # React context providers
+│   └── AppContext.tsx     # Global app state
+├── lib/                   # Utility libraries
+│   ├── auth.ts           # NextAuth configuration
+│   └── prisma.ts         # Prisma client
+├── prisma/               # Database schema and migrations
+│   └── schema.prisma
+├── types/                # TypeScript type definitions
+└── DOCUMENTATION.md      # Detailed documentation
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+
+## Documentation
+
+See [DOCUMENTATION.md](./DOCUMENTATION.md) for detailed information about:
+- Architecture and design patterns
+- Component structure
+- Database schema
+- API endpoints
+- Authentication flow
+- Development guidelines
+
+## Development
+
+```bash
+npm run dev      # Start development server
+npm run build    # Build for production
+npm run start    # Start production server
+npm run lint     # Run ESLint
+```
+
+## Database
+
+View and manage your database with Prisma Studio:
+```bash
+npx prisma studio
+```
+
+## License
+
+MIT
